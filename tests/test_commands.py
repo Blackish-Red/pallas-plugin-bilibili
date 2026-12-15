@@ -74,7 +74,7 @@ async def test_probe_reports_latest_dynamic_without_delivery(monkeypatch) -> Non
     await commands.handle_probe(ctx)
 
     ctx.finish.assert_awaited_once_with(
-        "B站动态连接正常：UID 161775300，获取到 1 条最新动态（最新 ID 100）。"
+        "B站动态连接正常：UID 161775300，获取到 1 条最新动态。"
     )
 
 
@@ -101,8 +101,7 @@ async def test_probe_reports_bilibili_risk_control(monkeypatch) -> None:
     await commands.handle_probe(ctx)
 
     ctx.finish.assert_awaited_once_with(
-        "B站动态连接失败：UID 161775300 触发B站风控（HTTP 412），"
-        "请在控制台填写有效 Cookie。"
+        "B站动态连接失败：UID 161775300 触发风控，请更新有效 Cookie 后再试。"
     )
 
 
@@ -132,7 +131,7 @@ async def test_probe_reports_each_configured_uid(monkeypatch) -> None:
     await commands.handle_probe(ctx)
 
     ctx.finish.assert_awaited_once_with(
-        "B站动态连接正常：UID 1，获取到 1 条最新动态（最新 ID 100）；"
+        "B站动态连接正常：UID 1，获取到 1 条最新动态；"
         "UID 2，当前没有可推送的新动态。"
     )
 
@@ -234,7 +233,7 @@ async def test_view_uid_falls_back_to_global(monkeypatch) -> None:
     await commands.handle_view_uid(ctx)
 
     ctx.finish.assert_awaited_once_with(
-        "当前群未单独设置 B站 UID，使用全局配置：161775300"
+        "当前群未单独设置 B站 UID，正在使用默认关注列表：161775300"
     )
 
 
@@ -276,7 +275,7 @@ async def test_probe_uses_group_uids_when_set(monkeypatch) -> None:
     await commands.handle_probe(ctx)
 
     ctx.finish.assert_awaited_once_with(
-        "B站动态连接正常：UID 12345，获取到 1 条最新动态（最新 ID 100）。"
+        "B站动态连接正常：UID 12345，获取到 1 条最新动态。"
     )
 
 

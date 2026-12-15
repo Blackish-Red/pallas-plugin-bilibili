@@ -16,6 +16,7 @@ DISABLE_REPLY = "米诺斯的众英雄已不再守望…"
 def _parse_uids(text: str) -> list[int]:
     return [uid for token in re.findall(r"\d+", text) if (uid := int(token)) > 0]
 
+
 enable_command = on_message(
     rule=fullmatch("牛牛订阅B站动态", ignorecase=True),
     permission=group_message_permission_for_command("bilibili_dynamic.enable"),
@@ -79,30 +80,27 @@ async def handle_probe(ctx) -> None:
         try:
             items = await client.fetch_latest(uid)
         except BilibiliRiskControlError as error:
+            logger.warning("bilibili dynamic probe failed: {}", error)
             await ctx.finish(
-                f"B站动态连接失败：UID {uid} 触发B站风控（{error}），"
-                "请在控制台填写有效 Cookie。"
+                f"B站动态连接失败：UID {uid} 触发风控，请更新有效 Cookie 后再试。"
             )
             return
         except BilibiliApiError as error:
             logger.warning("bilibili dynamic probe failed: {}", error)
             await ctx.finish(
-                f"B站动态连接失败：UID {uid} 请求 B站接口失败，请稍后再试。"
+                f"B站动态连接失败：UID {uid} 暂时无法获取动态，请稍后再试。"
             )
             return
         except Exception as error:
             logger.exception("bilibili dynamic probe failed: {}", error)
             await ctx.finish(
-                f"B站动态连接失败：UID {uid} 请求 B站接口失败，请稍后再试。"
+                f"B站动态连接失败：UID {uid} 暂时无法获取动态，请稍后再试。"
             )
             return
         if not items:
             lines.append(f"UID {uid}，当前没有可推送的新动态")
         else:
-            lines.append(
-                f"UID {uid}，获取到 {len(items)} 条最新动态"
-                f"（最新 ID {items[0].dynamic_id}）"
-            )
+            lines.append(f"UID {uid}，获取到 {len(items)} 条最新动态")
     await ctx.finish(f"B站动态连接正常：{'；'.join(lines)}。")
 
 
@@ -113,7 +111,9 @@ async def handle_add_uid(ctx, uids: list[int]) -> None:
     if not store.is_subscribed(int(ctx.bot.self_id), ctx.group_id):
         await ctx.finish("当前群尚未订阅 B站动态，请先发送：牛牛订阅B站动态")
         return
-    added = [u for u in uids if store.add_group_uid(int(ctx.bot.self_id), ctx.group_id, u)]
+    added = [
+        u for u in uids if store.add_group_uid(int(ctx.bot.self_id), ctx.group_id, u)
+    ]
     if not added:
         await ctx.finish("这些 B站 UID 已在当前群关注列表中")
         return
@@ -127,7 +127,9 @@ async def handle_remove_uid(ctx, uids: list[int]) -> None:
     if not store.is_subscribed(int(ctx.bot.self_id), ctx.group_id):
         await ctx.finish("当前群尚未订阅 B站动态，请先发送：牛牛订阅B站动态")
         return
-    removed = [u for u in uids if store.remove_group_uid(int(ctx.bot.self_id), ctx.group_id, u)]
+    removed = [
+        u for u in uids if store.remove_group_uid(int(ctx.bot.self_id), ctx.group_id, u)
+    ]
     if not removed:
         await ctx.finish("这些 B站 UID 不在当前群关注列表中")
         return
@@ -143,11 +145,13 @@ async def handle_view_uid(ctx) -> None:
         return
     group_uids = store.group_uids(int(ctx.bot.self_id), ctx.group_id)
     if group_uids:
-        await ctx.finish(f"当前群关注的 B站 UID：{'、'.join(str(u) for u in group_uids)}")
+        await ctx.finish(
+            f"当前群关注的 B站 UID：{'、'.join(str(u) for u in group_uids)}"
+        )
         return
     global_uids = list(plugin_config.uids) or list(DEFAULT_UIDS)
     await ctx.finish(
-        f"当前群未单独设置 B站 UID，使用全局配置：{'、'.join(str(u) for u in global_uids)}"
+        f"当前群未单独设置 B站 UID，正在使用默认关注列表：{'、'.join(str(u) for u in global_uids)}"
     )
 
 
@@ -185,7 +189,9 @@ async def _add_uid_handler(bot, event) -> None:
         return
     uids = _parse_uids(event.get_plaintext())
     if not uids:
-        await add_uid_command.finish("请提供要添加的 B站 UID，例如：牛牛B站添加UID 12345")
+        await add_uid_command.finish(
+            "请提供要添加的 B站 UID，例如：牛牛B站添加UID 12345"
+        )
         return
     ctx = SimpleNamespace(bot=bot, group_id=group_id, finish=add_uid_command.finish)
     await handle_add_uid(ctx, uids)
@@ -198,7 +204,9 @@ async def _remove_uid_handler(bot, event) -> None:
         return
     uids = _parse_uids(event.get_plaintext())
     if not uids:
-        await remove_uid_command.finish("请提供要删除的 B站 UID，例如：牛牛B站删除UID 12345")
+        await remove_uid_command.finish(
+            "请提供要删除的 B站 UID，例如：牛牛B站删除UID 12345"
+        )
         return
     ctx = SimpleNamespace(bot=bot, group_id=group_id, finish=remove_uid_command.finish)
     await handle_remove_uid(ctx, uids)
